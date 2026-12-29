@@ -1,7 +1,6 @@
-#include <Arduino.h>
 #include <ArduinoJson.h>
 
-#include <SdFat.h>
+
 #include <playlist_manager.h>
 
 struct SpiRamAllocator : ArduinoJson::Allocator {
@@ -21,9 +20,13 @@ SpiRamAllocator allocator;
 
 String _genre = "";
 
+//Hardware Pin Config
+#define SD_CS_PIN 9
+
+SdFat sd;
 
 track* playlist;
-const uint MAX_SIZE = 500;
+const uint MAX_SIZE = 1200;
 uint currentIndex = 0;
 
 uint playlist_size = 0;
@@ -32,22 +35,32 @@ JsonDocument filter;
 
 void _shuffle_playlist(track* playlist, int n);
 
-int init_playlist_manager() {
+bool init_playlist_manager() {
+
+    Serial.println("Initializing SD Card");
+
+    if (!sd.begin(SD_CS_PIN)) {
+        Serial.println("SD init failed");
+        sd.printSdError(&Serial);  // human-readable symbol/text
+        return false;
+    }
+
+    Serial.println("SD init OK!");
 
 
     playlist = (track*) heap_caps_malloc(MAX_SIZE*sizeof(track), MALLOC_CAP_SPIRAM);
     if (playlist == NULL) {
         Serial.println("Could not allocate space for playlist in PSRAM");
-        return -1;
+        return false;
     }
 
     filter["id"] = true;
     filter["duration_ms"] = true;
     filter["filepath"] = true;
-    return 0;
+    return true;
 }
 
-int build_playlist(SdFat& sd) {
+int build_playlist() {
     int count = 0;
     JsonDocument song(&allocator);
     if (_genre == "") {
@@ -80,6 +93,7 @@ int build_playlist(SdFat& sd) {
             playlist[count].duration = song["duration_ms"].as<uint32_t>();
             count++;
         }
+        song.clear();
 
     } while (count < MAX_SIZE && file.findUntil(",","]"));
 
@@ -89,8 +103,19 @@ int build_playlist(SdFat& sd) {
     return count;
 }
 
+track* get_current_track() {
+    if (playlist == NULL || playlist_size == 0 || currentIndex >= playlist_size) {
+        return nullptr;
+    }
+    return &playlist[currentIndex];
+}
+
 
 track* get_next_track() {
+    if (playlist == NULL || playlist_size == 0) {
+        return nullptr;
+    }
+
     currentIndex += 1;
     if (currentIndex == playlist_size) {
         _shuffle_playlist(playlist, playlist_size);
@@ -101,6 +126,10 @@ track* get_next_track() {
 }
 
 track* get_prev_track() {
+    if (playlist == NULL || playlist_size == 0) {
+        return nullptr;
+    }
+
     if (currentIndex == 0) {
         return get_current_track();
     }
@@ -108,9 +137,6 @@ track* get_prev_track() {
     return get_current_track();
 }
 
-track* get_current_track() {
-    return &playlist[currentIndex];
-}
 
 String get_active_genre() {
     return _genre;

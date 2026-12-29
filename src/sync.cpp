@@ -23,10 +23,10 @@ bool run_sync(HTTPClient& client) {
         Serial.println("Incremental Sync failed");
         return false;
     }
-    if ((millis() - lastFull) > (30 * 24 * 60 * 60 * 1000) && !_reconciliation_sync(client)) {
-        Serial.println("Reconciliation Sync failed");
-        return false;
-    }
+    // if ((millis() - lastFull) > (30 * 24 * 60 * 60 * 1000) && !_reconciliation_sync(client)) {
+    //     Serial.println("Reconciliation Sync failed");
+    //     return false;
+    // }
     return true;
 }
 

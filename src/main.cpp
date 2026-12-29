@@ -64,15 +64,25 @@ void setup() {
     Serial.println("Error initializing Playlist Manager");
     exit(0);
   }
+  Serial.println("Playlist Manager initialized");
+
+  if (!init_player()) {
+    Serial.println("Error initializing Audio Player");
+    exit(0);
+  }
   Serial.println("Audio Player initialized");
 
-  // Credentials creds = loadCredentials();
+  Credentials creds = loadCredentials();
   
-  // if (!creds.valid) {
-  //   Serial.println("Error retrieving credentials");
-  // }
+  if (!creds.valid) {
+    Serial.println("Error retrieving credentials");
+  }
 
-  // handle_wifi_connection(creds.SSID, creds.wifiPassword);
+  if (!handle_wifi_connection(creds.SSID, creds.wifiPassword)) {
+    Serial.println("Error initializing WiFi");
+    exit(0);
+  }
+  Serial.println("WiFi initialized");
 
 
   // Serial.println("\nStarting connection to server...");

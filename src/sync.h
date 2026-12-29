@@ -3,4 +3,4 @@
 
 bool run_sync(HTTPClient& client);
 
-void handle_wifi_connection(String SSID, String Password);
+bool handle_wifi_connection(String SSID, String Password, uint32_t timeout = 10000);

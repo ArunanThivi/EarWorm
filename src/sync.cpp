@@ -4,17 +4,19 @@
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <subsonic.h>
+#include <time.h>
 
 int status = WL_IDLE_STATUS;
 void _printWiFiStatus();
 bool _full_sync(HTTPClient& client);
-bool _incremental_sync(HTTPClient& client, uint32_t lastSync);
+bool _incremental_sync(HTTPClient& client, uint64_t lastSync);
 bool _reconciliation_sync(HTTPClient& client);
 Preferences prefs;
+
 bool run_sync(HTTPClient& client) {
     prefs.begin("earworm", true);
-    uint32_t lastIncremental = prefs.getULong("lastSync");
-    uint32_t lastFull = prefs.getULong("lastFull");
+    uint64_t lastIncremental = prefs.getULong64("lastSync");
+    uint64_t lastFull = prefs.getULong64("lastFull");
     prefs.end();
     if (lastFull == 0) {
         return _full_sync(client);
@@ -41,15 +43,15 @@ bool _full_sync(HTTPClient& client) {
     //TODO: get_albums for each artist
     //TODO: Update library.json
     prefs.begin("earworm", false);
-    prefs.putULong("lastSync", now);
-    prefs.putULong("lastFull", now);
+    prefs.putULong64("lastSync", now);
+    prefs.putULong64("lastFull", now);
     prefs.end();
     return true;
 }
 /**
  * 
  */
-bool _incremental_sync(HTTPClient& client, uint32_t lastSync) {
+bool _incremental_sync(HTTPClient& client, uint64_t lastSync) {
     //TODO: Handle download list
     if (!get_indexes(client, lastSync)) {
         Serial.println("incremental sync failed");
@@ -58,7 +60,7 @@ bool _incremental_sync(HTTPClient& client, uint32_t lastSync) {
     //TODO: Update library.json
     uint32_t now = millis();
     prefs.begin("earworm", false);
-    prefs.putULong("lastSync", now);
+    prefs.putULong64("lastSync", now);
     prefs.end();
     return true;
 }
@@ -78,18 +80,29 @@ int _process_download_queue(HTTPClient& client) {
     return 0;
 }
 
-void handle_wifi_connection(String SSID, String Password) {
+bool handle_wifi_connection(String SSID, String Password, uint32_t timeout) {
+    uint32_t start = millis();
     Serial.print("Attempting to connect to SSID: ");
     Serial.print(SSID);
     WiFi.begin(SSID, Password);
     while (WiFi.status() != WL_CONNECTED) {
+        if (millis() - start >= timeout) {
+            WiFi.disconnect(true);
+            return false;
+        }
         delay(500);
         Serial.print(".");
     }
 
     Serial.println("");
     Serial.println("Connected to WiFi");
+    configTime(0,0,"pool.ntp.org", "time.nist.gov");
+    start = millis();
+    while (time(nullptr) < 1700000000 && (millis() - start) < 5000) {
+        delay(500);
+    }
     _printWiFiStatus();
+    return true;
 }
 // put function definitions here:
 void _printWiFiStatus() {
@@ -105,3 +118,4 @@ void _printWiFiStatus() {
   Serial.print(rssi);
   Serial.println(" dBm");
 }
+

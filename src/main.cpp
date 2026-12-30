@@ -62,13 +62,13 @@ void setup() {
   // tft.println(" Blue text");
   if (!init_playlist_manager()) {
     Serial.println("Error initializing Playlist Manager");
-    exit(0);
+    while (true) { delay(1000); }
   }
   Serial.println("Playlist Manager initialized");
 
   if (!init_player()) {
     Serial.println("Error initializing Audio Player");
-    exit(0);
+    while (true) { delay(1000); }
   }
   Serial.println("Audio Player initialized");
 
@@ -79,10 +79,10 @@ void setup() {
   }
 
   if (!handle_wifi_connection(creds.SSID, creds.wifiPassword)) {
-    Serial.println("Error initializing WiFi");
-    exit(0);
+    Serial.println("WiFi unavailable (continuing offline)");
+  } else {
+    Serial.println("WiFi initialized");
   }
-  Serial.println("WiFi initialized");
 
 
   // Serial.println("\nStarting connection to server...");

@@ -82,28 +82,28 @@ bool prev_track() {
 }
 
 bool play_track() {
-    Serial.print("play_track: ");
-    Serial.println(_position);
     if (_paused) {
         return false;
     }
     if (!_fileOpen) {
         if (_track == nullptr || _track->filepath[0] == '\0') {
             Serial.println("No Track Found");
+            _paused = true;
             return false;
         }
         song = sd.open(_track->filepath, FILE_READ);
 
         if (!song) {
-            Serial.print("Failed to open track");
+            Serial.print("Failed to open track: ");
             Serial.println(_track->filepath);
+            _paused = true;
             return false;
         }
         _position = 0;
         _fileOpen = true;
     }
 
-    if(song && mp3.availableForWrite() > 512) {
+    if (song && mp3.availableForWrite() > 512) {
         int len = song.read(filebuf, 512);
         if (len < 0) {
             Serial.print("Error reading track: ");
@@ -113,14 +113,17 @@ bool play_track() {
             return false;
         }
         
-        mp3.write(filebuf, len);
-        _position += len;
+        if (len > 0) {
+            mp3.write(filebuf, len);
+            _position += len;
+        }
         if (len < 512) {
             song.close();
             _fileOpen = false;
             next_track();
         }
-        
+    } else {
+        delay(1);
     }
     return true;
 }
